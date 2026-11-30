@@ -44,7 +44,16 @@ async function simpanFile(file, jenis) {
 export async function GET() {
   try {
     const [rows] = await pool.query(
-      "SELECT * FROM dokumentasi ORDER BY tanggal DESC, id DESC"
+      `SELECT
+        id,
+        nama_kegiatan,
+        DATE_FORMAT(tanggal, '%Y-%m-%d') AS tanggal,
+        kategori,
+        ringkasan,
+        foto_path,
+        materi_path
+      FROM dokumentasi
+      ORDER BY tanggal DESC, id DESC`
     );
 
     return NextResponse.json({
@@ -120,7 +129,11 @@ export async function PUT(request) {
   try {
     const formData = await request.formData();
 
-    const id = Number(formData.get("id"));
+    const url = new URL(request.url);
+    const id = Number(
+      url.searchParams.get("id") || formData.get("id")
+    );
+
     const nama = formData.get("nama_kegiatan");
     const tanggal = formData.get("tanggal");
     const kategori = formData.get("kategori");
@@ -199,10 +212,10 @@ export async function PUT(request) {
 // DELETE: Menghapus dokumentasi
 export async function DELETE(request) {
   try {
-    const { id } = await request.json();
-    const idDokumentasi = Number(id);
+    const url = new URL(request.url);
+    const id = Number(url.searchParams.get("id"));
 
-    if (!Number.isInteger(idDokumentasi) || idDokumentasi <= 0) {
+    if (!Number.isInteger(id) || id <= 0) {
       return NextResponse.json(
         { status: "gagal", pesan: "ID tidak valid." },
         { status: 400 }
@@ -211,7 +224,7 @@ export async function DELETE(request) {
 
     const [result] = await pool.query(
       "DELETE FROM dokumentasi WHERE id = ?",
-      [idDokumentasi]
+      [id]
     );
 
     if (result.affectedRows === 0) {
@@ -229,7 +242,7 @@ export async function DELETE(request) {
     console.error("DELETE dokumentasi:", error);
 
     return NextResponse.json(
-      { status: "gagal", pesan: "Gagal menghapus dokumentasi." },
+      { status: "gagal", pesan: error.message || "Gagal menghapus dokumentasi." },
       { status: 500 }
     );
   }
